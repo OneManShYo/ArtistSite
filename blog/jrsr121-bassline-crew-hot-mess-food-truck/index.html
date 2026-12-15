@@ -876,7 +876,7 @@ html:not(.author-on) #songInfo{ top:2px; bottom:2px; right:2px; }   /* PUBLIC: t
     <div class="pra-x pf-lanes pra-lanes" id="prLanes"></div>
     <div class="pra-roll" id="prRollBox"><canvas id="prRoll"></canvas></div>
     <div class="pra-x pra-status" id="prStatus"></div>
-    <div class="pr-ver" style="margin-top:-4px;"><span class="pr-sub">vizzie app</span> &nbsp; [Beta&nbsp;V1.9.01a]</div>
+    <div class="pr-ver" style="margin-top:-4px;"><span class="pr-sub">vizzie app</span> &nbsp; [Beta&nbsp;V1.9.01c]</div>
     <div class="pr-bottom">
       <div class="pr-plur">PLUR</div>
     </div>
@@ -889,7 +889,7 @@ html:not(.author-on) #songInfo{ top:2px; bottom:2px; right:2px; }   /* PUBLIC: t
   <div class="header">
     <div class="hdr-left">
       <span class="brand"><span id="brandTxt">ONEMANSHYO</span> <span class="sub">vizzie app</span></span>
-      <span class="ver">[Beta&nbsp;V1.9.01a]</span>
+      <span class="ver">[Beta&nbsp;V1.9.01c]</span>
     </div>
     <div class="hdr-right">
       <span class="hdr-desc" id="descTxt">Music makes magic!</span>
@@ -1124,11 +1124,11 @@ const NOTES=[
 
 // ===== BUILD: this file (changes with every build of the shader made from it) =====
 const BUILD=[
- ["Title","OMS Vizzie [Beta V1.9.01a]"],
+ ["Title","OMS Vizzie [Beta V1.9.01c]"],
  ["Run date","2026-11-05"],
  ["Current Unix Epoch","1794532317"],
  ["Filename","OMS_Vizzie_Beta_V1_8_15d.html"],
- ["Version","Beta V1.9.01a"],
+ ["Version","Beta V1.9.01c"],
  ["Contract","Vizzie uniform contract V0.5.0A · binding 0: 9 x vec4 / 36 floats (AMU) · binding 1: 16 x vec4 / 64 floats (settings) · binding 2: AMU span tables, read-only storage (V1.3.28a); slots 5, 15, 22: bar, pace, segment index"],
  ["Template","Carried by this app build (see TEMPLATE BASIS)"],
  ["Timeline","With no song: Chippy, the demo module (lanes made in code from seed 6db15ea9, 64 bars at 128 BPM); a song: its Sozo Sidecar 2.0.0 AMU"],
@@ -1136,7 +1136,7 @@ const BUILD=[
 ];
 // ===== TEMPLATE BASIS: the app build this file was copied from — the app carries the template; updated with every app build, frozen in each shader copied out of it =====
 const TEMPLATE=[
- ["Template","OMS Vizzie [Beta V1.9.01a]"],
+ ["Template","OMS Vizzie [Beta V1.9.01c]"],
  ["Filename","OMS_Vizzie_Beta_V1_8_15d.html"],
  ["Run date","2026-11-05"],
  ["Current Unix Epoch","1794532317"],
@@ -9147,7 +9147,10 @@ function fitStage(){ const fb=document.getElementById('labFaceBox'), st=document
    if(!gpu.captureStream||!window.MediaRecorder){ showMessage('Recording not supported in this browser','error'); return; }
    { const rs=ASPECTS[aspI].rec.split('x').map(Number); REC.size={w:rs[0],h:rs[1]}; gpu.width=rs[0]; gpu.height=rs[1]; recLabel=gpu.width+'x'+gpu.height; }   /* V1.3.19a (BLOG0307): record at the export size, the preview stays its size through CSS; the name from the real size */
    const rcv=document.createElement('canvas'); rcv.width=gpu.width; rcv.height=gpu.height; const rg2=rcv.getContext('2d');   /* V1.3.25a: the recording canvas */
-   window.__recComp=src=>{ rg2.drawImage(src,0,0,rcv.width,rcv.height); recShout(rg2,src,rcv.width,rcv.height); }; window.__recComp(gpu);
+   window.__recComp=src=>{ rg2.drawImage(src,0,0,rcv.width,rcv.height); recShout(rg2,src,rcv.width,rcv.height); };   /* V1.9.01b (BLOG0824, StudiYo): no composite here: the resize above cleared the stage, so this was a black first frame; the recording starts on the first frame drawn at the export size (REC.first) */
+   // V1.9.01c (BLOG0824, Wes: still black in V1.9.01b): the recording canvas's stream, the sound and the recorder are all made on the first frame drawn at the
+   // export size (begin, called by REC.first from the frame loop): a stream made earlier carries the blank recording canvas as its first frame.
+   const begin=()=>{
    const stream=rcv.captureStream(60);
    // the sound: the master output, as heard (video only if the tap fails)
    try{ masterTap().getAudioTracks().forEach(tr=>stream.addTrack(tr)); }catch(e){ try{ if(DK.audio&&DK.audio.captureStream){ DK.audio.captureStream().getAudioTracks().forEach(tr=>stream.addTrack(tr)); } }catch(_){} }   // V1.7.04a (BLOG0410): the master output, so every deck, the mixes and the songs after a handover are in the file
@@ -9157,7 +9160,7 @@ function fitStage(){ const fb=document.getElementById('labFaceBox'), st=document
    RECDB.take=Date.now(); RECDB.i=0; RECDB.chain=Promise.resolve(); RECDB.full=false; RECDB.warned=false; RECDB.mem=!RECDB.db;
    RECDB.mime=recExt==='mp4'?'video/mp4':'video/webm'; RECDB.name='Vizzie_'+((document.title.match(/V\d+\.\d+\.\d+[a-z0-9]*/)||['V'])[0])+'_Shader_'+recLabel+'_'+Math.floor(Date.now()/1000)+'.'+recExt;   // V1.7.07a (BLOG0413): Vizzie_<build>_Shader_<w>x<h>_<Unix epoch at REC start>
    if(!RECDB.mem){ const tk={t:RECDB.take,mime:RECDB.mime,name:RECDB.name}; RECDB.chain=recTx(RECDB.db,['takes'],'readwrite',tx=>tx.objectStore('takes').put(tk)).catch(()=>{ RECDB.mem=true; }); }
-   try{ mediaRec=mime?new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:16000000,audioBitsPerSecond:192000}):new MediaRecorder(stream); }catch(e){ showMessage('Recording not supported in this browser','error'); return; }
+   try{ mediaRec=mime?new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:16000000,audioBitsPerSecond:192000}):new MediaRecorder(stream); }catch(e){ showMessage('Recording not supported in this browser','error'); stopRec(); return; }
    mediaRec.ondataavailable=e=>{ if(!(e.data.size>0)) return; const b=e.data, t=RECDB.take;
      if(RECDB.mem){ recChunks.push(b); return; }
      const i=RECDB.i++; RECDB.chain=RECDB.chain.then(()=>RECDB.mem?recChunks.push(b):recTx(RECDB.db,['pieces'],'readwrite',tx=>tx.objectStore('pieces').put({t,i,b})).catch(()=>{ RECDB.full=true; recChunks.push(b); if(REC.on) stopRec(); })); };
@@ -9168,12 +9171,13 @@ function fitStage(){ const fb=document.getElementById('labFaceBox'), st=document
        recSave(parts,mime,name); recChunks=[];
        showMessage(full?'Recording stopped: storage almost full. Saved to Downloads ('+kind+')':'Recording saved ('+kind+')',full?'error':'state');
        if(RECDB.db){ recTx(RECDB.db,['takes'],'readwrite',tx=>tx.objectStore('takes').delete(t)).catch(()=>{}); setTimeout(()=>recClear(RECDB.db,t),60000); } }); };   // saved: the take is no longer recoverable at once; its pieces go a minute later
+   mediaRec.start(1000); };
    if(pk&&DK.loop) DK.loopSpan={...pk}; REC.span=(pk&&!DK.loop)?{...pk}:null;   // picked chip: LOOP on = loop it until REC is pressed; LOOP off = one pass
    if(startPlay) togglePlay();
-   mediaRec.start(1000); REC.on=true; clearInterval(RECDB.timer); RECDB.timer=setInterval(recGuard,5000); recGuard();
+   REC.skip=1; REC.first=begin; setTimeout(()=>{ if(REC.first){ const f=REC.first; REC.first=null; f(); } },1000); REC.on=true; clearInterval(RECDB.timer);   // V1.9.01b (BLOG0824): mediaRec starts in the frame loop, right after the first composite at the export size RECDB.timer=setInterval(recGuard,5000); recGuard();
    recBtn.classList.add('recording'); recBtn.innerHTML=ICON_STOP; recCtrs().forEach(e=>e.classList.add('recording'));
  }
- function stopRec(){ REC.on=false; REC.span=null; REC.size=null; window.__recComp=null; if(mediaRec&&mediaRec.state!=='inactive') mediaRec.stop();  recBtn.classList.remove('recording'); recBtn.innerHTML=ICON_REC; recCtrs().forEach(e=>e.classList.remove('recording')); }
+ function stopRec(){ REC.first=null; REC.on=false; REC.span=null; REC.size=null; window.__recComp=null; if(mediaRec&&mediaRec.state!=='inactive') mediaRec.stop();  recBtn.classList.remove('recording'); recBtn.innerHTML=ICON_REC; recCtrs().forEach(e=>e.classList.remove('recording')); }
  REC.stop=stopRec;
  recBtn.addEventListener('click',()=>{ (mediaRec&&mediaRec.state==='recording')?stopRec():startRec(); });}
 // ===================== CREATE (template only): objects toggle, scene, music understanding mapping, objects definitions, hierarchy, change log, build, template basis, technical =====================
@@ -9703,7 +9707,7 @@ async function main(){
       const rd=AUTH_GPU.copy(enc);
       device.queue.submit([enc.finish()]);
       AUTH_GPU.read(rd);
-      if(REC.on&&window.__recComp) window.__recComp(canvas);   /* V1.3.25a (BLOG0312): the frame and SHOUT OUT into the recording */
+      if(REC.on&&window.__recComp){ window.__recComp(canvas); if(REC.first){ if(REC.skip>0) REC.skip--; else { const f=REC.first; REC.first=null; f(); } } }   /* V1.9.01c: the second drawn frame at the export size (the first after a resize can still read blank); V1.9.01b (BLOG0824): the first drawn frame starts the recording, so frame 0 is a picture */   /* V1.3.25a (BLOG0312): the frame and SHOUT OUT into the recording */
     }
     drawOverlay(canvas);
   }
