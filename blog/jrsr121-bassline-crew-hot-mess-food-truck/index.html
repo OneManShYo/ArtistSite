@@ -3291,7 +3291,7 @@ fn tplDraw(bg: vec3<f32>, ro: vec3<f32>, rd: vec3<f32>, sun: vec3<f32>, pxm: f32
 
 
 // Hot Mess Food Truck V42 (2026-12-14, StudiYo): the TJS food truck from Hot Mess, The Album, baked from its vector art, on the authoring template (Default Stage's floor)
-const AUTHOR_TRUCK_WGSL = `// OMS_Vizzie_Shader_HotMessFoodTruck_V43.wgsl
+const AUTHOR_TRUCK_WGSL = `// OMS_Vizzie_Shader_HotMessFoodTruck_V44.wgsl
 // @title Hot Mess Food Truck
 // @author Sumo Fish (illustration), Wes Smith, Claude
 // @type scene
@@ -3310,6 +3310,7 @@ const AUTHOR_TRUCK_WGSL = `// OMS_Vizzie_Shader_HotMessFoodTruck_V43.wgsl
 // V39 (2026-12-14, Wes): crew_waver_arm (the shaka) one way per bar: up over one bar, down over the next (bar chip).
 // V40 (2026-12-14, Wes): the ending: the sun sets, the picture fades to black (tjs_end).
 // V41 (2026-12-14, Wes): the ending from the last full phrase to the song end, the darkness with the sunset in proportion; tijuana_iguana (Big Wheel Energy cover, Sumo Fish) pops out of a pothole in the bar before each top pace stretch, facing the truck (tjs_iguana).
+// V44 (2026-12-15, Wes): square and vertical framed for the piece: narrower than 16:9 the frame keeps the whole art in (half width TJS_FIT_HALFW, 2.4 m) and the ground line rises from 25 to 40 percent up as the frame narrows to 9:16, so the truck sits nearer the middle with the road under it; the sun moves in to stay inside the frame and up into the taller sky. 16:9 and wider unchanged.
 // V43 (2026-12-15, StudiYo): no constant array over 2047 elements (iPhone Safari WebGPU refuses them: "constant array cannot have more than 2047 elements"); TJS_SHP, TJS_VT_0..3, TJS_RUN_0 and TJS_CSH_0 split into parts read through one getter each. Picture unchanged.
 // V42 (2026-12-14, Wes): the truck and crew centred across the stage (TJS_TRUCK_DX -0.195 m: the whole art spans -2.06 to 2.06 m); three heads over each section (section chip): crew_whitecap turns clockwise about its middle, crew_purple_head wobbles about the nose, crew_beard_head nods about the neck.
 // Chip map (AuthoringVisual 1.3): beat, the truck hop; bar, the four arms and the driver head; section, the headlights and the three heads; pace, the hand twist, the window strobe, the sun smiley and the iguana; bass, the ice cream; vocal, the burger, the sun bloom and the dash squiggle. The road, blacktop, potholes, wheel flex, lug dots, exhaust flicker and the ending are the timeline (not gated); the drops follow the bar clock.
@@ -7255,6 +7256,10 @@ const DS_HORIZON_BLOOM: f32 = 0.06;
 const DS_HORIZON_BLOOM_STR: f32 = 0.51;
 const DS_WATER_COL = vec3(0.231, 0.431, 0.561); // water #3B6E8F (V67's marsh)
 const TJS_SUN_AT = vec2<f32>(3., 2.);           // V34: the sun's centre on the stage grid, m (x 3, y 2)
+const TJS_FIT_HALFW: f32 = 2.4;                 // V44: narrower than 16:9, the frame's half width, m (the art spans -2.06 to 2.06 m)
+var<private> tjs_narrow: vec3<f32> = vec3<f32>(99., 0., 99.);   // V44: set by fs: x the frame's half width (m), y 0 at 16:9 to 1 at 9:16, z the frame's top (m)
+fn tjs_sun_at() -> vec2<f32> {                  // V44: the sun inside the frame: in from the edge, up into the taller sky
+  return vec2(min(TJS_SUN_AT.x, tjs_narrow.x - 0.6), min(TJS_SUN_AT.y + 1.4 * tjs_narrow.y, max(TJS_SUN_AT.y, tjs_narrow.z - 0.6))); }
 const TJS_OCEAN_H: f32 = 0.10;
 // V41: the ending, on the AMU phrase table (any song): from the start of the last full phrase (the last, unless it is shorter than the one before it, then that one)
 // to the end of the song, the sun sets from TJS_SUN_AT to below the beach line, and the picture darkens with it, in proportion: black when the sun is down, at the song's end.
@@ -7311,7 +7316,7 @@ fn tjs_set(col0: vec3<f32>, wm: vec2<f32>, pxm: f32, tb: f32) -> vec3<f32> {
   col = mix(col, tjs_cm(38u, DS_STAR_COL * stv * stw), sta * tjs_show(38u));
   // sun
   let mR = DS_SUN_R;
-  let mc = vec2(TJS_SUN_AT.x, mix(TJS_SUN_AT.y, TJS_SUN_SET_Y, tjs_end().x) - 1.) * 0.5;   // V40: sets through the last full section                                // V34: centred at TJS_SUN_AT on the stage grid (V33: V67's liftoff bearing and height, about x 1.9 m, y 0.7 m)
+  let mc = vec2(tjs_sun_at().x, mix(tjs_sun_at().y, TJS_SUN_SET_Y, tjs_end().x) - 1.) * 0.5;   // V40: sets through the last full section                                // V34: centred at TJS_SUN_AT on the stage grid (V33: V67's liftoff bearing and height, about x 1.9 m, y 0.7 m)
   let mq = (p - mc) / mR; let md = length(mq);
   let vox = clamp(u.v[7].x, 0., 1.) * u.v[2].w * settings[1].y;                       // vocal x its gate x REACT (the halo's bloom)
   let mgw = 1. + DS_SUN_BLOOM_W * vox;
@@ -7496,9 +7501,18 @@ fn tplDraw(bg: vec3<f32>, ro: vec3<f32>, rd: vec3<f32>, sun: vec3<f32>, pxm: f32
   let t = f(13u) * settings[1].x + settings[2].w;          // vizzie.time (beats) x SPEED + TIME_OFFSET
   let res = max(u.v[8].xy, vec2(1., 1.)); let asp = res.x / res.y;
   let p = stdFrame(vec2(in.uv.x * asp, in.uv.y), asp);     // standard settings: TILE, SCALE, ROTATION, OFFSET, PIVOT
-  let c = stdCam(p, TPL_FRAME, asp);                        // VIEW, ORBIT, TILT, LENS; the template camera (TPL_FRAME)
+  let a0 = stdAim(TPL_FRAME, asp); var q = p; var hfe = a0.w;
+  if (round(settings[4].x) < 1.5 && asp < 1.7777778) {      // V44: VIEW 0 or 1 (front), narrower than 16:9: frame the whole art
+    let hfD = max(2., TJS_FIT_HALFW / asp);                  // the frame's half height, m
+    let n = clamp((1.7777778 - asp) / (1.7777778 - 0.5625), 0., 1.);
+    let g = mix(0.25, 0.40, n);                              // the ground line, up from the bottom
+    let w = vec2(p.x * hfD, hfD * (1. - 2. * g) + p.y * hfD);   // the stage point wanted, m
+    q = vec2(w.x / a0.w, (w.y - 0.5 * a0.w) / a0.w);         // as stdCam's frame point
+    hfe = hfD; tjs_narrow = vec3(asp * hfD, n, hfD * (2. - 2. * g));
+  }
+  let c = stdCam(q, TPL_FRAME, asp);                        // VIEW, ORBIT, TILT, LENS; the template camera (TPL_FRAME)
   let ro = stdSpin(c.ro, t); let rd = stdSpin(c.rd, t); let sun = stdSpin(ASSET_SUN, t);   // SPIN: the content turns, the sun stays with the world
-  let pxm = stdAim(TPL_FRAME, asp).w * 2. / res.y / max(settings[0].x, 1e-3) * max(round(settings[2].z), 1.);   // one pixel in metres
+  let pxm = hfe * 2. / res.y / max(settings[0].x, 1e-3) * max(round(settings[2].z), 1.);   // one pixel in metres
   var col = TJS_WALL_COL;                                       // R17: the template's background, Blender 5.0's default grey
   col = tplDraw(col, ro, rd, sun, pxm, t);                  // the content
   // [authoring overlay probe]
